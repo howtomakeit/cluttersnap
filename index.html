@@ -46,11 +46,16 @@
 
   <!-- ============ CAMERA SCREEN ============ -->
   <section id="screen-camera" class="screen">
-    <video id="camera-feed" autoplay playsinline muted></video>
+    <div class="camera-stage">
+      <video id="camera-feed" autoplay playsinline muted></video>
+      <div class="camera-grid" aria-hidden="true"></div>
+      <div class="camera-tip">Frame the clutter — we'll do the rest</div>
+      <div id="capture-flash" aria-hidden="true"></div>
+    </div>
     <div class="camera-controls">
       <button id="btn-cancel-camera" class="btn btn-ghost">Cancel</button>
       <button id="btn-shutter" class="shutter" aria-label="Take photo"></button>
-      <span class="camera-spacer"></span>
+      <button id="btn-flip" class="btn-flip" aria-label="Flip camera">⟲</button>
     </div>
   </section>
 

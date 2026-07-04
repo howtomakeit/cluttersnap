@@ -32,7 +32,11 @@ html, body {
   padding: 24px 20px 48px;
   min-height: 100vh;
 }
-.screen.active { display: block; }
+.screen.active { display: block; animation: screenIn .3s ease; }
+@keyframes screenIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: none; }
+}
 .hidden { display: none !important; }
 
 h1, h2, .logo, .card-value { font-family: var(--serif); }
@@ -92,22 +96,63 @@ h1, h2, .logo, .card-value { font-family: var(--serif); }
 }
 
 /* ---------- Camera (stays dark — it's a viewfinder) ---------- */
-#screen-camera { padding: 0; max-width: none; position: relative; background: #000; }
-#camera-feed { width: 100%; height: 100vh; object-fit: cover; display: block; }
+#screen-camera { padding: 0; max-width: none; position: relative; background: #141815; }
+.camera-stage { position: relative; height: 100vh; overflow: hidden; }
+#camera-feed { width: 100%; height: 100%; object-fit: cover; display: block; }
+#camera-feed.mirrored { transform: scaleX(-1); }
+
+/* Rule-of-thirds framing guide */
+.camera-grid {
+  position: absolute; inset: 0; pointer-events: none;
+  background:
+    linear-gradient(to right,  transparent calc(33.33% - .5px), rgba(253,252,249,.28) 33.33%, transparent calc(33.33% + .5px)),
+    linear-gradient(to right,  transparent calc(66.66% - .5px), rgba(253,252,249,.28) 66.66%, transparent calc(66.66% + .5px)),
+    linear-gradient(to bottom, transparent calc(33.33% - .5px), rgba(253,252,249,.28) 33.33%, transparent calc(33.33% + .5px)),
+    linear-gradient(to bottom, transparent calc(66.66% - .5px), rgba(253,252,249,.28) 66.66%, transparent calc(66.66% + .5px));
+}
+
+.camera-tip {
+  position: absolute; top: calc(20px + env(safe-area-inset-top));
+  left: 50%; transform: translateX(-50%);
+  background: rgba(20, 24, 21, .62); color: #fdfcf9;
+  font-family: var(--serif); font-style: italic; font-size: .95rem;
+  padding: 9px 20px; border-radius: 999px; white-space: nowrap;
+  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+  border: 1px solid rgba(253,252,249,.18);
+}
+
+#capture-flash {
+  position: absolute; inset: 0; background: #fdfcf9;
+  opacity: 0; pointer-events: none; transition: opacity .28s ease;
+}
+#capture-flash.firing { opacity: .85; transition: opacity .05s ease; }
+
 .camera-controls {
   position: fixed; bottom: 0; left: 0; right: 0;
   display: flex; align-items: center; justify-content: space-between;
-  padding: 22px 26px calc(22px + env(safe-area-inset-bottom));
-  background: linear-gradient(transparent, rgba(0,0,0,.6));
+  padding: 24px 28px calc(24px + env(safe-area-inset-bottom));
+  background: linear-gradient(transparent, rgba(20,24,21,.65));
 }
-.camera-controls .btn-ghost { color: #fff; }
-.camera-spacer { width: 72px; }
+.camera-controls .btn-ghost { color: #fdfcf9; width: 72px; text-align: left; }
 .shutter {
-  width: 72px; height: 72px; border-radius: 50%;
-  border: 5px solid #fdfcf9; background: rgba(253,252,249,.3);
-  cursor: pointer;
+  width: 74px; height: 74px; border-radius: 50%;
+  border: 4px solid #fdfcf9; background: transparent;
+  cursor: pointer; position: relative; transition: transform .1s ease;
 }
-.shutter:active { background: #fdfcf9; }
+.shutter::after {
+  content: ""; position: absolute; inset: 5px; border-radius: 50%;
+  background: #fdfcf9; transition: transform .1s ease;
+}
+.shutter:active { transform: scale(.94); }
+.shutter:active::after { transform: scale(.9); }
+.btn-flip {
+  width: 72px; display: flex; justify-content: flex-end;
+  background: none; border: none; cursor: pointer;
+}
+.btn-flip span, .btn-flip {
+  color: #fdfcf9; font-size: 1.5rem;
+}
+.btn-flip:active { transform: rotate(-180deg); transition: transform .3s ease; }
 
 /* ---------- Analyzing ---------- */
 #screen-analyzing { display: none; }

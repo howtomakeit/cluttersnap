@@ -53,14 +53,25 @@ $("btn-sample").addEventListener("click", () => loadImageAndScan("assets/sample.
 
 // Camera capture
 let cameraStream = null;
+let cameraFacing = "environment"; // rear camera by default; "user" = selfie cam
+
+async function startCamera(facing) {
+  const stream = await navigator.mediaDevices.getUserMedia({
+    video: { facingMode: facing, width: { ideal: 1920 } },
+    audio: false,
+  });
+  stopCamera();
+  cameraStream = stream;
+  cameraFacing = facing;
+  const video = $("camera-feed");
+  video.srcObject = stream;
+  // Mirror the preview for the selfie camera so it behaves like a mirror
+  video.classList.toggle("mirrored", facing === "user");
+}
 
 $("btn-camera").addEventListener("click", async () => {
   try {
-    cameraStream = await navigator.mediaDevices.getUserMedia({
-      video: { facingMode: "environment", width: { ideal: 1920 } },
-      audio: false,
-    });
-    $("camera-feed").srcObject = cameraStream;
+    await startCamera(cameraFacing);
     showScreen("camera");
   } catch (err) {
     console.warn("Camera unavailable:", err);
@@ -68,12 +79,34 @@ $("btn-camera").addEventListener("click", async () => {
   }
 });
 
+$("btn-flip").addEventListener("click", async () => {
+  const next = cameraFacing === "environment" ? "user" : "environment";
+  try {
+    await startCamera(next);
+  } catch (err) {
+    console.warn("Couldn't flip camera:", err);
+  }
+});
+
 $("btn-shutter").addEventListener("click", () => {
   const video = $("camera-feed");
+  if (!video.videoWidth) return; // stream not ready yet
+
+  // Shutter flash
+  const flash = $("capture-flash");
+  flash.classList.add("firing");
+  setTimeout(() => flash.classList.remove("firing"), 120);
+
   const cap = document.createElement("canvas");
   cap.width = video.videoWidth;
   cap.height = video.videoHeight;
-  cap.getContext("2d").drawImage(video, 0, 0);
+  const ctx = cap.getContext("2d");
+  if (cameraFacing === "user") {
+    // Un-mirror the selfie preview so the saved photo matches reality
+    ctx.translate(cap.width, 0);
+    ctx.scale(-1, 1);
+  }
+  ctx.drawImage(video, 0, 0);
   stopCamera();
   loadImageAndScan(cap.toDataURL("image/jpeg", 0.9));
 });
