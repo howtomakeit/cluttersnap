@@ -75,5 +75,40 @@ function lookupPrice(className) {
   if (NOT_SELLABLE.has(className)) return { low: 0, high: 0, sellable: false };
   const entry = PRICE_TABLE[className];
   if (!entry) return { low: 0, high: 0, sellable: false };
-  return { ...entry, sellable: true };
+  return { ...entry, sellable: true, live: false };
 }
+
+/**
+ * Live pricing via the local server's /api/price endpoint (eBay Browse API,
+ * used listings, 25th–75th percentile). Falls back to the static table when
+ * the server has no eBay credentials or the query returns too few listings.
+ */
+const PricingService = {
+  mode: "static", // flips to "live" if the server has eBay credentials
+  cache: new Map(),
+
+  async init() {
+    try {
+      const res = await fetch("/api/health");
+      const health = await res.json();
+      this.mode = health.ebay ? "live" : "static";
+    } catch { /* server without API (e.g. plain static host) — stay static */ }
+    return this.mode;
+  },
+
+  async getLive(className) {
+    if (this.mode !== "live") return null;
+    if (this.cache.has(className)) return this.cache.get(className);
+    try {
+      const res = await fetch(`/api/price?q=${encodeURIComponent(className)}`);
+      const data = await res.json();
+      const result = data.live
+        ? { low: data.low, high: data.high, sellable: true, live: true, sampleSize: data.sampleSize }
+        : null;
+      this.cache.set(className, result);
+      return result;
+    } catch {
+      return null;
+    }
+  },
+};

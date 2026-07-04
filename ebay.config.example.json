@@ -1,0 +1,6 @@
+{
+  "clientId": "PASTE-YOUR-EBAY-CLIENT-ID-HERE",
+  "clientSecret": "PASTE-YOUR-EBAY-CLIENT-SECRET-HERE",
+  "marketplace": "EBAY_US",
+  "env": "production"
+}

@@ -3,8 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#0e1420" />
+  <meta name="theme-color" content="#faf7f1" />
   <title>ClutterSnap — Declutter with just a photo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,600&family=Inter:wght@400;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="css/styles.css" />
   <!-- On-device AI: TensorFlow.js + COCO-SSD (free, no API key, runs in the browser) -->
   <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js"></script>
@@ -16,8 +19,8 @@
   <section id="screen-home" class="screen active">
     <header class="hero">
       <div class="logo">📸 ClutterSnap</div>
-      <h1>Declutter with just a photo</h1>
-      <p class="tagline">Snap your messy space. We'll spot the stuff, price it on the resale market, and show you the room without it.</p>
+      <h1>A place for everything</h1>
+      <p class="tagline">Photograph a cluttered room. We'll identify what's there, price it on the resale market, and show you the calm, clear space underneath.</p>
     </header>
 
     <div class="cta-stack">
@@ -82,7 +85,7 @@
       </div>
       <div class="card card-money">
         <span class="card-value" id="sum-value">$0</span>
-        <span class="card-label">est. resale value</span>
+        <span class="card-label" id="sum-value-label">est. resale value</span>
       </div>
       <div class="card">
         <span class="card-value" id="sum-time">0h</span>

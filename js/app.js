@@ -131,11 +131,30 @@ async function runScan(img) {
     renderResults();
     saveScanToHistory();
     showScreen("results");
+    applyLivePrices(); // upgrades static estimates to live eBay comps (async, no await)
   } catch (err) {
     console.error("Scan failed:", err);
     alert("Something went wrong analyzing the photo. Please try again.");
     showScreen("home");
   }
+}
+
+// ---------- Live pricing upgrade ----------
+async function applyLivePrices() {
+  if (PricingService.mode !== "live") return;
+  const scanImage = state.image; // bail if the user starts a new scan mid-fetch
+  const classes = [...new Set(
+    state.detections.filter((d) => d.price.sellable).map((d) => d.class)
+  )];
+  await Promise.all(classes.map(async (cls) => {
+    const live = await PricingService.getLive(cls);
+    if (!live || state.image !== scanImage) return;
+    state.detections.forEach((d) => { if (d.class === cls) d.price = live; });
+  }));
+  if (state.image !== scanImage) return;
+  renderItemList();
+  renderSummary();
+  renderView();
 }
 
 // ---------- Results rendering ----------
@@ -181,8 +200,11 @@ function renderItemList() {
     const li = document.createElement("li");
     if (!det.price.sellable) li.classList.add("excluded");
 
+    const liveTag = det.price.live
+      ? ` <span class="live-tag" title="Live eBay comps (${det.price.sampleSize} used listings)">eBay</span>`
+      : "";
     const priceHtml = det.price.sellable
-      ? `<span class="item-price">~$${det.price.low}–$${det.price.high}</span>`
+      ? `<span class="item-price">~$${det.price.low}–$${det.price.high}${liveTag}</span>`
       : `<span class="item-price no-value">not sellable</span>`;
 
     li.innerHTML = `
@@ -215,6 +237,9 @@ function renderSummary() {
   $("sum-items").textContent = selling.length;
   $("sum-value").textContent = low === high ? `$${low}` : `$${low}–$${high}`;
   $("sum-time").textContent = `${hoursPerYear}h`;
+  $("sum-value-label").textContent = selling.some((d) => d.price.live)
+    ? "resale · live eBay comps"
+    : "est. resale value";
 }
 
 $("btn-back").addEventListener("click", () => {
@@ -250,3 +275,4 @@ function renderLifetimeStats() {
 }
 
 renderLifetimeStats();
+PricingService.init();

@@ -1,0 +1,3 @@
+# Real eBay credentials — never commit
+ebay.config.json
+node_modules/

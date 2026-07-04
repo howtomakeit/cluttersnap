@@ -7,14 +7,30 @@ preview of the room *without* the clutter.
 ## Run it
 
 ```
-npx serve -l 5173 .
+node server.js
 ```
 
 Then open http://localhost:5173. On your phone (same Wi-Fi), open
 `http://<your-pc-ip>:5173` — the **Use camera** button works there.
 
-No build step, no API keys, no backend. Object detection (TensorFlow.js +
-COCO-SSD) runs entirely on-device — photos never leave the browser.
+No build step, no dependencies. Object detection (TensorFlow.js + COCO-SSD)
+runs entirely on-device — photos never leave the browser. Without eBay keys
+the app uses static price estimates (demo mode).
+
+## Enable live eBay pricing
+
+1. Sign up free at https://developer.ebay.com and create an app
+   (production keyset) — takes ~5 minutes.
+2. `copy ebay.config.example.json ebay.config.json` and paste your
+   **Client ID** and **Client Secret**. (`ebay.config.json` is gitignored.)
+3. Restart `node server.js` — it will log "Live eBay pricing ON".
+
+Prices then come from the eBay Browse API: up to 50 active **used** fixed-price
+listings per item, with the 25th–75th percentile shown as the range. Results are
+cached in memory for 6 hours. Items priced live show an "eBay" tag in the list.
+
+Note: true *sold*-listing comps require eBay's restricted Marketplace Insights
+API. If you get approved for it, swap the search URL in `server.js`.
 
 ## How it works
 
@@ -31,10 +47,9 @@ Camera/Upload → COCO-SSD detection → price lookup → time calc → before/a
 
 ## Upgrade roadmap (in priority order)
 
-1. **Live pricing (Pro feature)** — small backend (Firebase Cloud Function) that
-   hits the eBay Browse API for sold-listing comps by detected class + user-added
-   keywords. Swap `lookupPrice()` in `pricing-data.js` to call it; the return
-   shape `{ low, high, sellable }` stays the same.
+1. ~~**Live pricing**~~ — ✅ done: `server.js` + eBay Browse API (see above).
+   Next refinement: let users edit the search query per item (e.g. "MacBook
+   Pro 2020" instead of "laptop") for tighter comps.
 2. **Photorealistic removal (Pro feature)** — send photo + bounding-box mask to an
    inpainting API (OpenAI `images/edits`, or self-hosted LaMa ≈ free). Replace the
    blur-fill in `declutter.js` with the returned image.

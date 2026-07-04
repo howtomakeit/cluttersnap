@@ -3,8 +3,8 @@
   "configurations": [
     {
       "name": "cluttersnap",
-      "runtimeExecutable": "npx",
-      "runtimeArgs": ["-y", "serve", "-l", "5173", "."],
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["server.js"],
       "port": 5173
     }
   ]

@@ -53,7 +53,7 @@ function renderBefore(canvas, image, detections) {
   for (const det of detections) {
     const [bx, by, bw, bh] = det.bbox;
     const x = bx * scaleX, y = by * scaleY, w = bw * scaleX, h = bh * scaleY;
-    const color = det.price.sellable ? "#34d399" : "#93a1b8";
+    const color = det.price.sellable ? "#5c7a5e" : "#a39f92";
 
     ctx.strokeStyle = color;
     ctx.strokeRect(x, y, w, h);
@@ -66,7 +66,7 @@ function renderBefore(canvas, image, detections) {
     const ty = y > th ? y - th : y;
     ctx.fillStyle = color;
     ctx.fillRect(x, ty, tw, th);
-    ctx.fillStyle = "#0e1420";
+    ctx.fillStyle = "#fdfcf9";
     ctx.fillText(label, x + 6, ty + fontSize + 1);
   }
 }
