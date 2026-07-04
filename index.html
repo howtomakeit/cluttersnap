@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0e1420" />
+  <title>ClutterSnap — Declutter with just a photo</title>
+  <link rel="stylesheet" href="css/styles.css" />
+  <!-- On-device AI: TensorFlow.js + COCO-SSD (free, no API key, runs in the browser) -->
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js"></script>
+</head>
+<body>
+
+  <!-- ============ HOME SCREEN ============ -->
+  <section id="screen-home" class="screen active">
+    <header class="hero">
+      <div class="logo">📸 ClutterSnap</div>
+      <h1>Declutter with just a photo</h1>
+      <p class="tagline">Snap your messy space. We'll spot the stuff, price it on the resale market, and show you the room without it.</p>
+    </header>
+
+    <div class="cta-stack">
+      <button id="btn-camera" class="btn btn-primary">📷 Use camera</button>
+      <button id="btn-upload" class="btn btn-secondary">🖼️ Upload a photo</button>
+      <button id="btn-sample" class="btn btn-ghost">✨ Try a sample photo</button>
+      <input type="file" id="file-input" accept="image/*" capture="environment" hidden />
+    </div>
+
+    <div id="model-status" class="model-status">Loading on-device AI model…</div>
+
+    <div id="lifetime-stats" class="lifetime-stats hidden">
+      <h2>Your decluttering journey</h2>
+      <div class="stat-row">
+        <div class="stat"><span id="stat-scans">0</span><label>scans</label></div>
+        <div class="stat"><span id="stat-items">0</span><label>items found</label></div>
+        <div class="stat"><span id="stat-value">$0</span><label>resale value</label></div>
+      </div>
+    </div>
+
+    <footer class="fine-print">100% on-device detection · Your photos never leave your phone</footer>
+  </section>
+
+  <!-- ============ CAMERA SCREEN ============ -->
+  <section id="screen-camera" class="screen">
+    <video id="camera-feed" autoplay playsinline muted></video>
+    <div class="camera-controls">
+      <button id="btn-cancel-camera" class="btn btn-ghost">Cancel</button>
+      <button id="btn-shutter" class="shutter" aria-label="Take photo"></button>
+      <span class="camera-spacer"></span>
+    </div>
+  </section>
+
+  <!-- ============ ANALYZING SCREEN ============ -->
+  <section id="screen-analyzing" class="screen">
+    <div class="analyzing-box">
+      <div class="spinner"></div>
+      <h2 id="analyzing-status">Scanning for clutter…</h2>
+      <p class="analyzing-sub">Object detection is running on your device</p>
+    </div>
+  </section>
+
+  <!-- ============ RESULTS SCREEN ============ -->
+  <section id="screen-results" class="screen">
+    <div class="results-header">
+      <button id="btn-back" class="btn btn-ghost">‹ New scan</button>
+      <div class="view-toggle">
+        <button id="toggle-before" class="toggle-btn active">Before</button>
+        <button id="toggle-after" class="toggle-btn">✨ Decluttered</button>
+      </div>
+    </div>
+
+    <div class="canvas-wrap">
+      <canvas id="result-canvas"></canvas>
+      <div id="after-badge" class="after-badge hidden">AI preview — Pro unlocks photorealistic removal</div>
+    </div>
+
+    <div class="summary-cards">
+      <div class="card">
+        <span class="card-value" id="sum-items">0</span>
+        <span class="card-label">sellable items</span>
+      </div>
+      <div class="card card-money">
+        <span class="card-value" id="sum-value">$0</span>
+        <span class="card-label">est. resale value</span>
+      </div>
+      <div class="card">
+        <span class="card-value" id="sum-time">0h</span>
+        <span class="card-label">saved per year*</span>
+      </div>
+    </div>
+
+    <div class="item-list-wrap">
+      <h2>What we found <span class="hint">(uncheck anything you're keeping)</span></h2>
+      <ul id="item-list" class="item-list"></ul>
+    </div>
+
+    <div class="pro-banner">
+      <div>
+        <strong>ClutterSnap Pro</strong>
+        <p>Live eBay sold-listing comps · HD photorealistic removal · unlimited scans</p>
+      </div>
+      <button class="btn btn-primary btn-small" id="btn-pro">$4.99/mo</button>
+    </div>
+
+    <p class="fine-print">*Based on ~2.5 min/day lost searching around each cluttered item. Prices are typical used-market ranges; Pro uses live eBay sold comps.</p>
+  </section>
+
+  <script src="js/pricing-data.js"></script>
+  <script src="js/declutter.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
