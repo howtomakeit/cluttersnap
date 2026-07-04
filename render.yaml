@@ -1,0 +1,18 @@
+# One-click Render deploy: New + → Blueprint → point at this repo.
+# Free tier note: the instance sleeps after 15 min idle; first visit
+# afterwards takes ~30s to wake. Fine for beta.
+services:
+  - type: web
+    name: cluttersnap
+    runtime: node
+    plan: free
+    buildCommand: ""
+    startCommand: node server.js
+    healthCheckPath: /api/health
+    envVars:
+      # Optional: set these in the Render dashboard to enable live eBay pricing
+      # (server falls back to static estimates without them)
+      - key: EBAY_CLIENT_ID
+        sync: false
+      - key: EBAY_CLIENT_SECRET
+        sync: false

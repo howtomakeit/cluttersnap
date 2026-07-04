@@ -1,0 +1,14 @@
+{
+  "name": "cluttersnap",
+  "version": "0.1.0",
+  "description": "Declutter with just a photo — on-device detection, resale pricing, decluttered preview",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "UNLICENSED",
+  "private": true
+}
