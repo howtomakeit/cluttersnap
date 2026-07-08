@@ -23,6 +23,7 @@ before(async () => {
   const env = { ...process.env, PORT: String(PORT) };
   delete env.EBAY_CLIENT_ID;
   delete env.EBAY_CLIENT_SECRET;
+  delete env.ANTHROPIC_API_KEY;
   server = spawn(process.execPath, [path.join(ROOT, "server.js")], {
     env,
     cwd: ROOT,
@@ -60,6 +61,22 @@ test("GET /api/price in demo mode returns live:false, never an error status", as
   assert.equal(res.status, 200);
   const body = await res.json();
   assert.equal(body.live, false);
+});
+
+test("health reports deepscan:false without an Anthropic key", async () => {
+  const body = await (await fetch(`${BASE}/api/health`)).json();
+  assert.equal(body.deepscan, false);
+});
+
+test("POST /api/deepscan degrades gracefully when disabled", async () => {
+  const res = await fetch(`${BASE}/api/deepscan`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ image: "abc" }),
+  });
+  assert.equal(res.status, 200);
+  const body = await res.json();
+  assert.equal(body.enabled, false);
 });
 
 // ---------- Static hosting ----------

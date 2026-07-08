@@ -34,6 +34,83 @@ try {
 const ebayEnabled = Boolean(config.clientId && config.clientSecret);
 const EBAY_HOST = config.env === "sandbox" ? "api.sandbox.ebay.com" : "api.ebay.com";
 
+// ---------- AI deep scan (Claude vision) ----------
+// Enabled when ANTHROPIC_API_KEY is set AND @anthropic-ai/sdk is installed
+// (npm install). Finds sellable items beyond the on-device model's 80 classes.
+let anthropic = null;
+if (process.env.ANTHROPIC_API_KEY) {
+  try {
+    const Anthropic = require("@anthropic-ai/sdk");
+    anthropic = new Anthropic();
+  } catch {
+    console.warn("ANTHROPIC_API_KEY is set but @anthropic-ai/sdk is missing — run `npm install` to enable deep scan.");
+  }
+}
+const deepscanEnabled = Boolean(anthropic);
+
+const DEEPSCAN_SCHEMA = {
+  type: "object",
+  properties: {
+    items: {
+      type: "array",
+      items: {
+        type: "object",
+        properties: {
+          name: { type: "string" },
+          resale_low: { type: "number" },
+          resale_high: { type: "number" },
+          sellable: { type: "boolean" },
+        },
+        required: ["name", "resale_low", "resale_high", "sellable"],
+        additionalProperties: false,
+      },
+    },
+  },
+  required: ["items"],
+  additionalProperties: false,
+};
+
+const DEEPSCAN_PROMPT =
+  "You are helping someone declutter their home. List every distinct sellable " +
+  "item visible in this photo — clothes, toys, tools, electronics, furniture, " +
+  "decor, kitchenware, books, sports gear, and anything else with resale value. " +
+  "For each item give a short lowercase name and a typical used-market resale " +
+  "price range in whole US dollars. Group identical small items (e.g. 'books (about 12)'). " +
+  "Mark things not worth selling (fixtures, trash, food, worn-out items) as " +
+  "sellable false. Never list people or pets.";
+
+async function deepScan(imageBase64) {
+  const response = await anthropic.messages.create({
+    model: "claude-opus-4-8",
+    max_tokens: 2048,
+    output_config: { format: { type: "json_schema", schema: DEEPSCAN_SCHEMA } },
+    messages: [{
+      role: "user",
+      content: [
+        { type: "image", source: { type: "base64", media_type: "image/jpeg", data: imageBase64 } },
+        { type: "text", text: DEEPSCAN_PROMPT },
+      ],
+    }],
+  });
+  if (response.stop_reason === "refusal") return { items: [] };
+  const text = response.content.find((b) => b.type === "text");
+  return JSON.parse(text.text);
+}
+
+function readBody(req, limitBytes) {
+  return new Promise((resolve, reject) => {
+    const chunks = [];
+    let size = 0;
+    req.on("data", (chunk) => {
+      size += chunk.length;
+      if (size > limitBytes) { reject(new Error("body too large")); req.destroy(); return; }
+      chunks.push(chunk);
+    });
+    req.on("end", () => resolve(Buffer.concat(chunks).toString("utf8")));
+    req.on("error", reject);
+  });
+}
+
 // ---------- eBay OAuth (client credentials) ----------
 let cachedToken = null;
 let tokenExpiresAt = 0;
@@ -126,7 +203,26 @@ const server = http.createServer(async (req, res) => {
 
   // --- API routes ---
   if (url.pathname === "/api/health") {
-    return sendJson(res, 200, { ok: true, ebay: ebayEnabled, marketplace: config.marketplace });
+    return sendJson(res, 200, {
+      ok: true,
+      ebay: ebayEnabled,
+      deepscan: deepscanEnabled,
+      marketplace: config.marketplace,
+    });
+  }
+
+  if (url.pathname === "/api/deepscan" && req.method === "POST") {
+    if (!deepscanEnabled) return sendJson(res, 200, { enabled: false, items: null });
+    try {
+      const body = JSON.parse(await readBody(req, 8 * 1024 * 1024));
+      if (!body.image || typeof body.image !== "string") {
+        return sendJson(res, 400, { error: "missing image (base64 jpeg)" });
+      }
+      return sendJson(res, 200, { enabled: true, ...(await deepScan(body.image)) });
+    } catch (err) {
+      console.error("[deepscan]", err.message);
+      return sendJson(res, 200, { enabled: true, items: null, error: "deep scan failed" });
+    }
   }
 
   if (url.pathname === "/api/price") {
@@ -165,4 +261,7 @@ server.listen(PORT, () => {
   console.log(ebayEnabled
     ? `Live eBay pricing ON (${config.env}, ${config.marketplace})`
     : "Live eBay pricing OFF — using static estimates. See ebay.config.example.json to enable.");
+  console.log(deepscanEnabled
+    ? "AI deep scan ON (Claude vision)"
+    : "AI deep scan OFF — set ANTHROPIC_API_KEY and run `npm install` to enable.");
 });

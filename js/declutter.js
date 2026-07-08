@@ -17,7 +17,7 @@ function renderDecluttered(canvas, image, detections) {
   const scaleY = canvas.height / image.height;
 
   for (const det of detections) {
-    if (!det.price.sellable || !det.included) continue;
+    if (!det.bbox || !det.price.sellable || !det.included) continue;
 
     // Expand the box slightly so edges of the object don't peek out
     const pad = 8;
@@ -51,6 +51,7 @@ function renderBefore(canvas, image, detections) {
   ctx.lineWidth = Math.max(2, canvas.width / 300);
 
   for (const det of detections) {
+    if (!det.bbox) continue; // deep-scan items have no bounding box
     const [bx, by, bw, bh] = det.bbox;
     const x = bx * scaleX, y = by * scaleY, w = bw * scaleX, h = bh * scaleY;
     const color = det.price.sellable ? "#5c7a5e" : "#a39f92";
@@ -59,8 +60,8 @@ function renderBefore(canvas, image, detections) {
     ctx.strokeRect(x, y, w, h);
 
     const label = det.price.sellable
-      ? `${det.class} · ~$${det.price.low}–$${det.price.high}`
-      : det.class;
+      ? `${displayName(det.class)} · ~$${det.price.low}–$${det.price.high}`
+      : displayName(det.class);
     const tw = ctx.measureText(label).width + 12;
     const th = fontSize + 10;
     const ty = y > th ? y - th : y;

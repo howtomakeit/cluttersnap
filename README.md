@@ -32,6 +32,28 @@ cached in memory for 6 hours. Items priced live show an "eBay" tag in the list.
 Note: true *sold*-listing comps require eBay's restricted Marketplace Insights
 API. If you get approved for it, swap the search URL in `server.js`.
 
+## Enable AI deep scan
+
+The on-device detector knows 80 object classes. Deep scan sends the photo to
+Claude (Anthropic's vision model), which can name and price nearly anything —
+clothes, toys, tools, decor. Items it finds get an "AI" tag in the list.
+
+1. Get an API key at https://console.anthropic.com (pay-as-you-go;
+   roughly $0.03–0.06 per scan with the current model)
+2. `npm install` (installs the Anthropic SDK)
+3. Set the key and start: `set ANTHROPIC_API_KEY=sk-ant-... && node server.js`
+   (on Hostinger/Render: add `ANTHROPIC_API_KEY` as an environment variable)
+
+The server logs "AI deep scan ON" when active. Without the key the app simply
+skips deep scan — no errors, no broken UI.
+
+## Free tier / Pro
+
+Free tier is 5 scans (tracked per browser in localStorage), then a paywall
+offers Pro at $2.99/month. The Go Pro button is a stub — wire it to Stripe
+Checkout or RevenueCat. For testing: `localStorage.setItem("cluttersnap_pro", "1")`
+unlocks unlimited scans; `localStorage.clear()` resets the counter.
+
 ## How it works
 
 ```

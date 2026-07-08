@@ -230,3 +230,33 @@ h1, h2, .logo, .card-value { font-family: var(--serif); }
 }
 .pro-banner strong { font-family: var(--serif); font-size: 1.05rem; }
 .pro-banner p { color: var(--text-dim); font-size: .8rem; margin-top: 5px; line-height: 1.5; }
+
+/* ---------- Deep-scan status ---------- */
+.deepscan-status {
+  display: flex; align-items: center; gap: 8px;
+  color: var(--text-dim); font-size: .8rem; margin-bottom: 10px;
+}
+.mini-spinner {
+  width: 14px; height: 14px; flex-shrink: 0;
+  border: 2px solid var(--line); border-top-color: var(--accent);
+  border-radius: 50%; animation: spin .8s linear infinite;
+}
+
+/* ---------- Paywall modal ---------- */
+.modal {
+  position: fixed; inset: 0; z-index: 50;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(51, 64, 58, .45); padding: 24px;
+  backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px);
+}
+.modal-card {
+  background: var(--bg); border-radius: 18px; max-width: 380px; width: 100%;
+  padding: 30px 26px; text-align: center; box-shadow: 0 20px 60px rgba(51,64,58,.3);
+  display: flex; flex-direction: column; gap: 14px;
+}
+.modal-kicker {
+  font-size: .72rem; font-weight: 600; text-transform: uppercase;
+  letter-spacing: .14em; color: var(--money);
+}
+.modal-card h2 { font-size: 1.7rem; font-weight: 600; }
+.modal-card p { color: var(--text-dim); font-size: .9rem; line-height: 1.6; }

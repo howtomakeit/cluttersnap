@@ -10,6 +10,9 @@
   "engines": {
     "node": ">=18"
   },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.90.0"
+  },
   "license": "UNLICENSED",
   "private": true
 }

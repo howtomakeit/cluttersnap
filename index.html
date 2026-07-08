@@ -100,19 +100,33 @@
 
     <div class="item-list-wrap">
       <h2>What we found <span class="hint">(uncheck anything you're keeping)</span></h2>
+      <div id="deepscan-status" class="deepscan-status hidden">
+        <span class="mini-spinner"></span> AI deep scan looking for more items…
+      </div>
       <ul id="item-list" class="item-list"></ul>
     </div>
 
     <div class="pro-banner">
       <div>
         <strong>ClutterSnap Pro</strong>
-        <p>Live eBay sold-listing comps · HD photorealistic removal · unlimited scans</p>
+        <p>Unlimited scans · AI deep scan · live eBay comps · HD photorealistic removal</p>
       </div>
-      <button class="btn btn-primary btn-small" id="btn-pro">$4.99/mo</button>
+      <button class="btn btn-primary btn-small" id="btn-pro">$2.99/mo</button>
     </div>
 
     <p class="fine-print">*Based on ~2.5 min/day lost searching around each cluttered item. Prices are typical used-market ranges; Pro uses live eBay sold comps.</p>
   </section>
+
+  <!-- ============ PAYWALL MODAL ============ -->
+  <div id="paywall" class="modal hidden">
+    <div class="modal-card">
+      <div class="modal-kicker">You've used your 5 free scans</div>
+      <h2>Keep the calm going</h2>
+      <p>ClutterSnap Pro is unlimited scans, AI deep scan for every item type, live eBay pricing, and photorealistic decluttered previews.</p>
+      <button id="btn-subscribe" class="btn btn-primary">Go Pro — $2.99/month</button>
+      <button id="btn-close-paywall" class="btn btn-ghost">Maybe later</button>
+    </div>
+  </div>
 
   <script src="js/pricing-data.js"></script>
   <script src="js/declutter.js"></script>

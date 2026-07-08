@@ -9,7 +9,7 @@
 const PRICE_TABLE = {
   // Electronics
   "laptop":         { low: 120, high: 450 },
-  "tv":             { low: 80,  high: 300 },
+  "tv":             { low: 40,  high: 300 },
   "cell phone":     { low: 40,  high: 200 },
   "keyboard":       { low: 10,  high: 45 },
   "mouse":          { low: 5,   high: 25 },
@@ -71,6 +71,20 @@ const NOT_SELLABLE = new Set([
   "motorcycle", "airplane", "boat",
 ]);
 
+// Friendlier labels where the detector's class name is misleading.
+// The on-device model has one class for all screens, so "tv" covers monitors too.
+const DISPLAY_NAMES = {
+  "tv": "TV or monitor",
+  "cell phone": "phone",
+  "potted plant": "houseplant",
+  "sports ball": "ball",
+  "hair drier": "hair dryer",
+};
+
+function displayName(className) {
+  return DISPLAY_NAMES[className] || className;
+}
+
 function lookupPrice(className) {
   if (NOT_SELLABLE.has(className)) return { low: 0, high: 0, sellable: false };
   const entry = PRICE_TABLE[className];
@@ -92,6 +106,7 @@ const PricingService = {
       const res = await fetch("/api/health");
       const health = await res.json();
       this.mode = health.ebay ? "live" : "static";
+      Features.deepscan = Boolean(health.deepscan); // Features defined in app.js; init() runs after all scripts load
     } catch { /* server without API (e.g. plain static host) — stay static */ }
     return this.mode;
   },

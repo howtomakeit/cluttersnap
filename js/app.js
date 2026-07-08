@@ -4,8 +4,9 @@
  *       time-savings calc → results with before/after visualization.
  */
 
-const MIN_CONFIDENCE = 0.45;
+const MIN_CONFIDENCE = 0.35;
 const MINUTES_LOST_PER_ITEM_PER_DAY = 2.5; // avg time lost searching/shuffling per cluttered item
+const FREE_SCANS = 5; // free tier: 5 scans, then Pro ($2.99/mo)
 
 const state = {
   model: null,
@@ -38,8 +39,30 @@ const modelReady = cocoSsd
     throw err;
   });
 
+// ---------- Free-tier gate ----------
+function isPro() {
+  return localStorage.getItem("cluttersnap_pro") === "1";
+}
+
+function scansUsed() {
+  return JSON.parse(localStorage.getItem("cluttersnap_history") || "[]").length;
+}
+
+function gateAllows() {
+  if (isPro() || scansUsed() < FREE_SCANS) return true;
+  $("paywall").classList.remove("hidden");
+  return false;
+}
+
+$("btn-close-paywall").addEventListener("click", () => $("paywall").classList.add("hidden"));
+$("btn-subscribe").addEventListener("click", () => {
+  alert("Payments coming soon! (Wire this button to Stripe Checkout / RevenueCat.)");
+});
+
 // ---------- Photo intake ----------
-$("btn-upload").addEventListener("click", () => $("file-input").click());
+$("btn-upload").addEventListener("click", () => {
+  if (gateAllows()) $("file-input").click();
+});
 
 $("file-input").addEventListener("change", (e) => {
   const file = e.target.files[0];
@@ -49,7 +72,9 @@ $("file-input").addEventListener("change", (e) => {
   e.target.value = "";
 });
 
-$("btn-sample").addEventListener("click", () => loadImageAndScan("assets/sample.jpg"));
+$("btn-sample").addEventListener("click", () => {
+  if (gateAllows()) loadImageAndScan("assets/sample.jpg");
+});
 
 // Camera capture
 let cameraStream = null;
@@ -70,6 +95,7 @@ async function startCamera(facing) {
 }
 
 $("btn-camera").addEventListener("click", async () => {
+  if (!gateAllows()) return;
   try {
     await startCamera(cameraFacing);
     showScreen("camera");
@@ -139,6 +165,72 @@ function loadImageAndScan(src, cleanup) {
 }
 
 // ---------- Detection pipeline ----------
+
+/**
+ * Two-pass detection: full frame first, then four overlapping quadrant tiles
+ * upscaled to full model resolution — catches small items (books, remotes,
+ * bottles) the single pass misses in wide room shots. Overlapping duplicates
+ * are merged with per-class non-maximum suppression.
+ */
+async function detectThoroughly(model, img) {
+  const results = await model.detect(img, 30, MIN_CONFIDENCE);
+
+  const tileW = Math.round(img.width * 0.6);
+  const tileH = Math.round(img.height * 0.6);
+  const tile = document.createElement("canvas");
+  tile.width = tileW;
+  tile.height = tileH;
+  const ctx = tile.getContext("2d");
+
+  for (const [tx, ty] of [[0, 0], [1, 0], [0, 1], [1, 1]]) {
+    const sx = Math.round(tx * (img.width - tileW));
+    const sy = Math.round(ty * (img.height - tileH));
+    ctx.drawImage(img, sx, sy, tileW, tileH, 0, 0, tileW, tileH);
+    const dets = await model.detect(tile, 20, MIN_CONFIDENCE + 0.1);
+    for (const d of dets) {
+      results.push({ ...d, bbox: [d.bbox[0] + sx, d.bbox[1] + sy, d.bbox[2], d.bbox[3]] });
+    }
+  }
+
+  // Cross-tile NMS: merge same-class boxes that overlap heavily OR where one
+  // box is mostly contained in another (a tile seeing part of a large object)
+  results.sort((a, b) => b.score - a.score);
+  const kept = [];
+  for (const d of results) {
+    const dup = kept.some((k) =>
+      k.class === d.class &&
+      (iou(k.bbox, d.bbox) > 0.45 ||
+        // containment only merges similarly-sized boxes (a tile re-seeing a large
+        // object) — a small item inside a big region is a distinct item
+        (containment(k.bbox, d.bbox) > 0.7 && areaRatio(k.bbox, d.bbox) > 0.3))
+    );
+    if (!dup) kept.push(d);
+  }
+  return kept;
+}
+
+function intersectArea(a, b) {
+  const w = Math.min(a[0] + a[2], b[0] + b[2]) - Math.max(a[0], b[0]);
+  const h = Math.min(a[1] + a[3], b[1] + b[3]) - Math.max(a[1], b[1]);
+  return Math.max(0, w) * Math.max(0, h);
+}
+
+function iou(a, b) {
+  const inter = intersectArea(a, b);
+  return inter / (a[2] * a[3] + b[2] * b[3] - inter);
+}
+
+// Intersection over the smaller box's area — 1.0 means fully contained
+function containment(a, b) {
+  return intersectArea(a, b) / Math.min(a[2] * a[3], b[2] * b[3]);
+}
+
+function areaRatio(a, b) {
+  const areaA = a[2] * a[3];
+  const areaB = b[2] * b[3];
+  return Math.min(areaA, areaB) / Math.max(areaA, areaB);
+}
+
 async function runScan(img) {
   state.image = img;
   showScreen("analyzing");
@@ -146,7 +238,7 @@ async function runScan(img) {
 
   try {
     const model = await modelReady;
-    const raw = await model.detect(img, 20, MIN_CONFIDENCE);
+    const raw = await detectThoroughly(model, img);
 
     $("analyzing-status").textContent = "Pricing your items…";
     state.detections = raw.map((d) => ({
@@ -165,6 +257,7 @@ async function runScan(img) {
     saveScanToHistory();
     showScreen("results");
     applyLivePrices(); // upgrades static estimates to live eBay comps (async, no await)
+    applyDeepScan(img); // AI finds items beyond the on-device model's 80 classes (async)
   } catch (err) {
     console.error("Scan failed:", err);
     alert("Something went wrong analyzing the photo. Please try again.");
@@ -188,6 +281,61 @@ async function applyLivePrices() {
   renderItemList();
   renderSummary();
   renderView();
+}
+
+// ---------- AI deep scan (server-side Claude vision) ----------
+const Features = { deepscan: false };
+
+async function applyDeepScan(img) {
+  if (!Features.deepscan) return;
+  const scanImage = state.image;
+  $("deepscan-status").classList.remove("hidden");
+  try {
+    // Downscale before upload — plenty for recognition, keeps the request small
+    const maxSide = 1024;
+    const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+    const c = document.createElement("canvas");
+    c.width = Math.round(img.width * scale);
+    c.height = Math.round(img.height * scale);
+    c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+    const base64 = c.toDataURL("image/jpeg", 0.85).split(",")[1];
+
+    const res = await fetch("/api/deepscan", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ image: base64 }),
+    });
+    const data = await res.json();
+    if (!data.items || state.image !== scanImage) return;
+
+    // Merge items the on-device model didn't already find
+    const known = new Set(state.detections.map((d) => d.class.toLowerCase()));
+    for (const item of data.items) {
+      if (!item.sellable) continue;
+      const name = String(item.name || "").toLowerCase().trim();
+      if (!name || known.has(name)) continue;
+      if ([...known].some((k) => name.includes(k) || k.includes(name))) continue;
+      known.add(name);
+      state.detections.push({
+        class: name,
+        score: null,   // no confidence score — found by AI, not the detector
+        bbox: null,    // no bounding box — appears in the list, not on the canvas
+        price: {
+          low: Math.max(1, Math.round(item.resale_low)),
+          high: Math.max(1, Math.round(item.resale_high)),
+          sellable: true,
+          deep: true,
+        },
+        included: true,
+      });
+    }
+    renderItemList();
+    renderSummary();
+  } catch (err) {
+    console.warn("Deep scan failed:", err);
+  } finally {
+    $("deepscan-status").classList.add("hidden");
+  }
 }
 
 // ---------- Results rendering ----------
@@ -236,15 +384,21 @@ function renderItemList() {
     const liveTag = det.price.live
       ? ` <span class="live-tag" title="Live eBay comps (${det.price.sampleSize} used listings)">eBay</span>`
       : "";
+    const deepTag = det.price.deep
+      ? ` <span class="live-tag" title="Found by AI deep scan">AI</span>`
+      : "";
     const priceHtml = det.price.sellable
-      ? `<span class="item-price">~$${det.price.low}–$${det.price.high}${liveTag}</span>`
+      ? `<span class="item-price">~$${det.price.low}–$${det.price.high}${liveTag}${deepTag}</span>`
       : `<span class="item-price no-value">not sellable</span>`;
+    const confLine = det.score === null
+      ? "found by AI deep scan"
+      : `${Math.round(det.score * 100)}% confidence`;
 
     li.innerHTML = `
       <input type="checkbox" ${det.included && det.price.sellable ? "checked" : ""}
              ${det.price.sellable ? "" : "disabled"} data-index="${i}" />
-      <span class="item-name">${det.class}
-        <span class="item-conf">${Math.round(det.score * 100)}% confidence</span>
+      <span class="item-name">${displayName(det.class)}
+        <span class="item-conf">${confLine}</span>
       </span>
       ${priceHtml}`;
     list.appendChild(li);
