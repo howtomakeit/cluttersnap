@@ -192,6 +192,34 @@ h1, h2, .logo, .card-value { font-family: var(--serif); }
   border-radius: 9px; text-align: center; border: 1px solid var(--line);
 }
 
+/* ---------- Clutter level ---------- */
+.clutter-card {
+  background: var(--bg-card); border: 1px solid var(--line);
+  border-radius: var(--radius); padding: 18px; margin-top: 18px;
+  box-shadow: var(--shadow);
+}
+.clutter-head { display: flex; justify-content: space-between; align-items: baseline; }
+.clutter-kicker {
+  font-size: .72rem; font-weight: 600; text-transform: uppercase;
+  letter-spacing: .14em; color: var(--text-dim);
+}
+.clutter-score { font-family: var(--serif); font-size: 1.5rem; font-weight: 600; }
+.clutter-outof { font-size: .85rem; color: var(--text-dim); font-weight: 400; }
+.clutter-bar {
+  height: 8px; background: var(--bg-tint); border-radius: 999px;
+  overflow: hidden; margin: 10px 0 12px;
+}
+#clutter-fill {
+  height: 100%; border-radius: 999px; width: 0;
+  transition: width .8s cubic-bezier(.2, .8, .2, 1);
+}
+#clutter-fill.calm  { background: var(--accent); }
+#clutter-fill.mild  { background: #8a9a6b; }        /* olive */
+#clutter-fill.busy  { background: var(--money); }    /* brass */
+#clutter-fill.chaos { background: #a05b3b; }         /* terracotta */
+.clutter-card h3 { font-family: var(--serif); font-size: 1.3rem; font-weight: 600; }
+.clutter-card p { color: var(--text-dim); font-size: .84rem; margin-top: 4px; line-height: 1.5; }
+
 .summary-cards { display: flex; gap: 10px; margin: 18px 0; }
 .card {
   flex: 1; background: var(--bg-card); border: 1px solid var(--line);

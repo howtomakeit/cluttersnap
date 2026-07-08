@@ -158,6 +158,36 @@ test("no class is both priced and marked not-sellable", () => {
   }
 });
 
+// ---------- Clutter scoring (pure function loaded in a sandbox) ----------
+function loadClutterScore() {
+  const code = fs.readFileSync(path.join(ROOT, "js", "clutter-score.js"), "utf8");
+  const ctx = vm.createContext({});
+  return vm.runInContext(`${code}\n;({ clutterScoreFrom })`, ctx);
+}
+
+test("clutter score stays within 0–100 and maps to a level", () => {
+  const { clutterScoreFrom } = loadClutterScore();
+  for (const [items, cov, edge] of [[0, 0, 0], [5, 0.1, 8], [25, 0.7, 30], [500, 5, 999]]) {
+    const r = clutterScoreFrom(items, cov, edge);
+    assert.ok(r.score >= 0 && r.score <= 100, `score ${r.score} out of range`);
+    assert.ok(typeof r.level === "string" && r.level.length > 0);
+    assert.ok(typeof r.blurb === "string" && r.blurb.length > 0);
+  }
+});
+
+test("clutter score is monotonic: more items/coverage/edges never lowers it", () => {
+  const { clutterScoreFrom } = loadClutterScore();
+  assert.ok(clutterScoreFrom(20, 0.5, 20).score > clutterScoreFrom(2, 0.05, 6).score);
+  assert.ok(clutterScoreFrom(10, 0.6, 15).score >= clutterScoreFrom(10, 0.2, 15).score);
+  assert.ok(clutterScoreFrom(10, 0.3, 28).score >= clutterScoreFrom(10, 0.3, 10).score);
+});
+
+test("empty tidy scene scores Serene, saturated scene scores Overflowing", () => {
+  const { clutterScoreFrom } = loadClutterScore();
+  assert.equal(clutterScoreFrom(0, 0, 3).level, "Serene");
+  assert.equal(clutterScoreFrom(30, 0.9, 35).level, "Overflowing");
+});
+
 test("lookupPrice: sellable, not-sellable, and unknown classes", () => {
   const { lookupPrice } = loadPricing();
   const laptop = lookupPrice("laptop");

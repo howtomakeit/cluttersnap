@@ -350,6 +350,18 @@ function renderResults() {
   renderView();
   renderItemList();
   renderSummary();
+  renderClutterLevel();
+}
+
+function renderClutterLevel() {
+  const { score, level, blurb } = analyzeClutter(state.image, state.detections);
+  state.clutterScore = score;
+  $("clutter-score").textContent = score;
+  $("clutter-level").textContent = level;
+  $("clutter-blurb").textContent = blurb;
+  const fill = $("clutter-fill");
+  fill.style.width = `${Math.max(3, score)}%`;
+  fill.className = score <= 24 ? "calm" : score <= 49 ? "mild" : score <= 74 ? "busy" : "chaos";
 }
 
 function renderView() {
@@ -447,6 +459,7 @@ function saveScanToHistory() {
     items: selling.length,
     valueLow: selling.reduce((s, d) => s + d.price.low, 0),
     valueHigh: selling.reduce((s, d) => s + d.price.high, 0),
+    clutterScore: state.clutterScore ?? null,
   });
   localStorage.setItem("cluttersnap_history", JSON.stringify(history));
 }
