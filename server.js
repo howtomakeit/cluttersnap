@@ -143,9 +143,15 @@ const server = http.createServer(async (req, res) => {
 
   // --- Static files (with path-traversal guard) ---
   let filePath = path.normalize(path.join(ROOT, decodeURIComponent(url.pathname)));
-  if (!filePath.startsWith(ROOT)) { res.writeHead(403); return res.end(); }
+  if (filePath !== ROOT && !filePath.startsWith(ROOT + path.sep)) { res.writeHead(403); return res.end(); }
   if (url.pathname === "/" || fs.existsSync(filePath) && fs.statSync(filePath).isDirectory()) {
     filePath = path.join(ROOT, "index.html");
+  }
+  // Never serve hidden files/dirs (.git, .claude, …) or credentials
+  const segments = path.relative(ROOT, filePath).split(path.sep);
+  if (segments.some((s) => s.startsWith(".")) ||
+      segments[0].toLowerCase() === "ebay.config.json") {
+    res.writeHead(404); return res.end("Not found");
   }
   fs.readFile(filePath, (err, buf) => {
     if (err) { res.writeHead(404); return res.end("Not found"); }
