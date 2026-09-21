@@ -81,7 +81,7 @@ const DEEPSCAN_PROMPT =
 
 async function deepScan(imageBase64) {
   const response = await anthropic.messages.create({
-    model: "claude-opus-4-8",
+    model: "claude-sonnet-4-6", // Sonnet: ~2c per deep scan (was Opus at ~5-7c)
     max_tokens: 2048,
     output_config: { format: { type: "json_schema", schema: DEEPSCAN_SCHEMA } },
     messages: [{
