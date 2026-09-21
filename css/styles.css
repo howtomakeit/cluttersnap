@@ -217,6 +217,7 @@ h1, h2, .logo, .card-value { font-family: var(--serif); }
 #clutter-fill.mild  { background: #8a9a6b; }        /* olive */
 #clutter-fill.busy  { background: var(--money); }    /* brass */
 #clutter-fill.chaos { background: #a05b3b; }         /* terracotta */
+#clutter-fill.unknown { background: #b7b2a6; }      /* gray: "couldn't assess" */
 .clutter-card h3 { font-family: var(--serif); font-size: 1.3rem; font-weight: 600; }
 .clutter-card p { color: var(--text-dim); font-size: .84rem; margin-top: 4px; line-height: 1.5; }
 
@@ -250,6 +251,19 @@ h1, h2, .logo, .card-value { font-family: var(--serif); }
   padding: 2px 6px; border-radius: 5px; vertical-align: 2px;
   border: 1px solid #d7e0d3;
 }
+/* Static-table prices are estimates, not live comps — labeled honestly. */
+.est-tag {
+  background: transparent; color: var(--text-dim);
+  font-size: .64rem; font-weight: 700; letter-spacing: .06em;
+  padding: 2px 6px; border-radius: 5px; vertical-align: 2px;
+  border: 1px dashed #c9c4b8;
+}
+/* Row number matching the numbered box on the photo. */
+.item-num {
+  color: var(--text-dim); font-size: .78rem; font-weight: 700;
+  min-width: 2.1em; flex-shrink: 0;
+}
+.item-num-ai { min-width: auto; }
 
 .pro-banner {
   display: flex; align-items: center; justify-content: space-between; gap: 14px;

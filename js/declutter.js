@@ -38,7 +38,8 @@ function renderDecluttered(canvas, image, detections) {
   }
 }
 
-/** Original photo with labeled bounding boxes. */
+/** Original photo with labeled bounding boxes.
+ *  Box numbers (#n) match the numbered rows in the "What we found" list. */
 function renderBefore(canvas, image, detections) {
   const ctx = canvas.getContext("2d");
   ctx.filter = "none";
@@ -50,8 +51,8 @@ function renderBefore(canvas, image, detections) {
   ctx.font = `600 ${fontSize}px -apple-system, "Segoe UI", sans-serif`;
   ctx.lineWidth = Math.max(2, canvas.width / 300);
 
-  for (const det of detections) {
-    if (!det.bbox) continue; // deep-scan items have no bounding box
+  detections.forEach((det, i) => {
+    if (!det.bbox) return; // deep-scan items have no bounding box
     const [bx, by, bw, bh] = det.bbox;
     const x = bx * scaleX, y = by * scaleY, w = bw * scaleX, h = bh * scaleY;
     const color = det.price.sellable ? "#5c7a5e" : "#a39f92";
@@ -60,8 +61,8 @@ function renderBefore(canvas, image, detections) {
     ctx.strokeRect(x, y, w, h);
 
     const label = det.price.sellable
-      ? `${displayName(det.class)} · ~$${det.price.low}–$${det.price.high}`
-      : displayName(det.class);
+      ? `#${i + 1} ${displayName(det.class)} · ~$${det.price.low}–$${det.price.high}`
+      : `#${i + 1} ${displayName(det.class)}`;
     const tw = ctx.measureText(label).width + 12;
     const th = fontSize + 10;
     const ty = y > th ? y - th : y;
@@ -69,7 +70,7 @@ function renderBefore(canvas, image, detections) {
     ctx.fillRect(x, ty, tw, th);
     ctx.fillStyle = "#fdfcf9";
     ctx.fillText(label, x + 6, ty + fontSize + 1);
-  }
+  });
 }
 
 function roundedRectPath(ctx, x, y, w, h, r) {

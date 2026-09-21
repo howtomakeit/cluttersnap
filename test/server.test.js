@@ -162,30 +162,46 @@ test("no class is both priced and marked not-sellable", () => {
 function loadClutterScore() {
   const code = fs.readFileSync(path.join(ROOT, "js", "clutter-score.js"), "utf8");
   const ctx = vm.createContext({});
-  return vm.runInContext(`${code}\n;({ clutterScoreFrom })`, ctx);
+  return vm.runInContext(`${code}\n;({ clutterScoreFrom, analyzeClutter })`, ctx);
 }
 
 test("clutter score stays within 0–100 and maps to a level", () => {
   const { clutterScoreFrom } = loadClutterScore();
-  for (const [items, cov, edge] of [[0, 0, 0], [5, 0.1, 8], [25, 0.7, 30], [500, 5, 999]]) {
-    const r = clutterScoreFrom(items, cov, edge);
+  for (const m of [
+    { coverage: 0, edgeDensity: 0, textureVariance: 0 },
+    { coverage: 0.2, edgeDensity: 8, textureVariance: 0.02 },
+    { coverage: 0.7, edgeDensity: 30, textureVariance: 0.08 },
+    { coverage: 5, edgeDensity: 999, textureVariance: 9 },
+  ]) {
+    const r = clutterScoreFrom(m);
     assert.ok(r.score >= 0 && r.score <= 100, `score ${r.score} out of range`);
     assert.ok(typeof r.level === "string" && r.level.length > 0);
     assert.ok(typeof r.blurb === "string" && r.blurb.length > 0);
   }
 });
 
-test("clutter score is monotonic: more items/coverage/edges never lowers it", () => {
+test("clutter score is monotonic: more coverage/edges/texture never lowers it", () => {
   const { clutterScoreFrom } = loadClutterScore();
-  assert.ok(clutterScoreFrom(20, 0.5, 20).score > clutterScoreFrom(2, 0.05, 6).score);
-  assert.ok(clutterScoreFrom(10, 0.6, 15).score >= clutterScoreFrom(10, 0.2, 15).score);
-  assert.ok(clutterScoreFrom(10, 0.3, 28).score >= clutterScoreFrom(10, 0.3, 10).score);
+  const base = { coverage: 0.3, edgeDensity: 15, textureVariance: 0.03 };
+  const packed = { coverage: 0.8, edgeDensity: 28, textureVariance: 0.07 };
+  assert.ok(clutterScoreFrom(packed).score > clutterScoreFrom(base).score);
+  assert.ok(clutterScoreFrom({ ...base, coverage: 0.6 }).score >= clutterScoreFrom({ ...base, coverage: 0.2 }).score);
+  assert.ok(clutterScoreFrom({ ...base, edgeDensity: 28 }).score >= clutterScoreFrom({ ...base, edgeDensity: 10 }).score);
+  assert.ok(clutterScoreFrom({ ...base, textureVariance: 0.06 }).score >= clutterScoreFrom({ ...base, textureVariance: 0.015 }).score);
 });
 
-test("empty tidy scene scores Serene, saturated scene scores Overflowing", () => {
+test("empty tidy scene scores Serene, packed scene scores Overflowing", () => {
   const { clutterScoreFrom } = loadClutterScore();
-  assert.equal(clutterScoreFrom(0, 0, 3).level, "Serene");
-  assert.equal(clutterScoreFrom(30, 0.9, 35).level, "Overflowing");
+  assert.equal(clutterScoreFrom({ coverage: 0, edgeDensity: 3, textureVariance: 0.005 }).level, "Serene");
+  assert.equal(clutterScoreFrom({ coverage: 0.9, edgeDensity: 35, textureVariance: 0.08 }).level, "Overflowing");
+});
+
+test("score takes no detection count — a packed scene scores high regardless", () => {
+  const { clutterScoreFrom } = loadClutterScore();
+  // The old formula collapsed to ~0 when the detector found nothing; the new
+  // one only sees image metrics, so zero detections can't produce "Serene".
+  const r = clutterScoreFrom({ coverage: 0.8, edgeDensity: 28, textureVariance: 0.07 });
+  assert.ok(r.score > 50, `expected a cluttered score, got ${r.score}`);
 });
 
 test("lookupPrice: sellable, not-sellable, and unknown classes", () => {
